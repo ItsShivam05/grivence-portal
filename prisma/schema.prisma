@@ -1,0 +1,62 @@
+// Prisma ORM schema (SQLite for a zero-setup local database)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String      @id @default(cuid())
+  name       String
+  email      String      @unique
+  password   String
+  role       String      @default("CITIZEN") // CITIZEN | OFFICER | ADMIN
+  department String? // set for OFFICER accounts
+  createdAt  DateTime    @default(now())
+  complaints Complaint[]
+  updates    StatusUpdate[]
+}
+
+model Complaint {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  imagePath   String
+  latitude    Float
+  longitude   Float
+  address     String?
+
+  // AI / analysis output
+  category       String
+  department     String
+  priority       String  @default("MEDIUM") // LOW | MEDIUM | HIGH
+  imageHash      String // perceptual hash (dHash, hex)
+  fileHash       String // SHA-256 of raw file
+  isDuplicate    Boolean @default(false)
+  duplicateOfId  String?
+  authenticity   Int     @default(100) // 0-100, lower = more suspicious
+  isSuspicious   Boolean @default(false)
+  analysisNotes  String  @default("[]") // JSON array of strings
+
+  status    String   @default("SUBMITTED") // SUBMITTED | IN_PROGRESS | RESOLVED | REJECTED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId  String
+  user    User           @relation(fields: [userId], references: [id])
+  updates StatusUpdate[]
+}
+
+model StatusUpdate {
+  id          String    @id @default(cuid())
+  status      String
+  note        String?
+  createdAt   DateTime  @default(now())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+}

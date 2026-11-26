@@ -1,36 +1,158 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Smart Grievance Redressal & Fake Complaint Detection System
 
-## Getting Started
+A government grievance portal. Citizens file complaints with a **photo and a location**. The system then:
 
-First, run the development server:
+1. **Categorises** the complaint (Roads, Water, Electricity, Sanitation, Public Safety, General) and sets a **priority**.
+2. **Routes** it to the responsible government department.
+3. **Detects duplicates.** It compares perceptual image hashes, location and text against recent complaints.
+4. **Detects possible fakes.** It checks image metadata for editing software, runs Error Level Analysis (ELA) to find spliced regions, and spots the same photo reused for a different location.
+5. Officers see only **their own department's** complaints. They review flagged items and update the status. Citizens track progress on a timeline.
+
+Tech stack: **Next.js 16 (App Router) · React 19 · Tailwind CSS v4 · Prisma + SQLite · Zod · TanStack React Query · Zustand · jose (JWT) · sharp**
+
+---
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd grievance-portal
+npm install          # also runs `prisma generate`
+cp .env.example .env # Windows: copy .env.example .env
+npm run db:setup     # creates SQLite DB + seeds demo users
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Other scripts: `npm run build` / `npm start` (production), `npm run lint`, `npm test`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+### Demo accounts (password: `password123`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email |
+|---|---|
+| Citizen | `citizen@example.com` (or register a new one) |
+| Admin (all departments) | `admin@gov.in` |
+| Officer – Public Works | `pwd@gov.in` |
+| Officer – Water | `water@gov.in` |
+| Officer – Electricity | `electricity@gov.in` |
+| Officer – Sanitation | `sanitation@gov.in` |
+| Officer – Police | `police@gov.in` |
+| Officer – General Admin | `admin-dept@gov.in` |
 
-## Learn More
+**Try the fake-detection:** file a complaint with a photo, then file another with the **same photo** but coordinates far away (e.g. 19.07, 72.87). The second one is flagged as *duplicate + suspicious*. A photo edited in Photoshop/GIMP/Snapseed (which write their name into EXIF) is also flagged.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How the "AI" works (`src/lib/analysis/`)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All the checks are simple, explainable heuristics. No external AI service is used, so it runs offline.
 
-## Deploy on Vercel
+| Check | Technique | File |
+|---|---|---|
+| Category & department | Keyword scoring over title + description | `categorize.js` |
+| Priority | Urgent words (accident, danger, live wire…) | `categorize.js` |
+| Duplicate photo | **dHash** perceptual hash (64-bit) + Hamming distance ≤ 6, plus SHA-256 for exact copies | `image.js`, `geo.js` |
+| Same issue nearby | Same category within 150 m **and** similar image or similar text (Jaccard) | `index.js` |
+| Photo reused elsewhere | Same photo, location > 1 km away → suspicious | `index.js` |
+| Edited image | EXIF "Software" tag mentions an editor | `image.js` |
+| Spliced region | **Error Level Analysis**: re-save at q90, compare 16×16 blocks; one block standing out > 2.2× from the 90th percentile → flag | `image.js` |
+| Screenshot / downloaded | No camera EXIF, PNG format, tiny resolution → lower score | `image.js` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The ELA threshold was tuned on sample photos. Natural photos scored 1.0–2.1; spliced test images scored 2.4–3.1. A heavily compressed splice can slip under the threshold. Results are **advisory**: officers make the final decision.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## Project structure (feature-based)
+
+```
+src/
+├─ app/                         # App Router (routes only)
+│  ├─ (auth)/login, register    # route group + shared layout
+│  ├─ complaints/               # list (SSR, ?status= filter), loading.js
+│  │  ├─ new/                   # complaint form
+│  │  └─ [id]/                  # dynamic route + error.js + not-found.js
+│  ├─ dashboard/                # nested layout (officer RBAC)
+│  │  └─ flagged/
+│  ├─ api/                      # Route Handlers (REST)
+│  │  ├─ complaints/route.js    # GET (filters)
+│  │  ├─ complaints/[id]/route.js # GET, PATCH
+│  │  ├─ uploads/[file]/route.js  # serves images
+│  │  ├─ me/ · auth/logout/
+│  ├─ layout.js · page.js (ISR) · error.js · not-found.js · robots.js · sitemap.js
+├─ features/
+│  ├─ auth/        (schemas, server actions, AuthForm, useCurrentUser)
+│  ├─ complaints/  (schemas, actions, queries, components, hooks, store)
+│  └─ dashboard/   (React Query hooks, DashboardView, StatusUpdater…)
+├─ components/     (Navbar, Providers, ui/ Button Field Card Badge States)
+├─ context/        (ToastContext – Context API)
+├─ hooks/          (useDebounce)
+├─ lib/            (db, auth DAL, jwt, storage, constants, analysis/)
+├─ proxy.js        (Next 16 "Proxy", formerly Middleware)
+└─ instrumentation.js (server error logging)
+prisma/schema.prisma · prisma/seed.mjs
+```
+
+---
+
+## Syllabus coverage
+
+### React
+
+| Topic | Where |
+|---|---|
+| Arrow functions, `let/const`, destructuring, spread/rest, ES modules | everywhere, e.g. `features/complaints/actions.js` (`const { image, ...fields }`) |
+| Array methods (`map/filter/reduce/sort`) | `DashboardView.js` (counts, sorting), `categorize.js` |
+| Immutability, shallow copies, referential equality | Zustand store `setField`, optimistic update in `useComplaints.js`, `[...complaints].sort()` |
+| SPA vs MPA, component architecture, JSX, Virtual DOM | App Router client navigation + Server/Client components |
+| Feature-based folder structure | `src/features/*` |
+| Props, composition, reusable components | `components/ui/*`, `ComplaintCard`, `StatusSelect`, config-driven `AuthForm` |
+| Conditional rendering | Navbar (role-based links), dashboard loading/error/empty states |
+| Lifting state up | `DashboardView` owns filters → `StatusSelect` is controlled by its parent |
+| Tailwind, responsive breakpoints (`sm: md: lg:`) | all components |
+| Accessibility & semantic HTML | `Field.js` (label/aria-invalid/aria-describedby), skip link, `role="alert"`, `<table caption>`, `aria-current` |
+| Events, `useState`, batching, derived state | forms; `descriptionLength` is derived, not stored |
+| `useEffect` + cleanup, dependency arrays | `useDebounce` (clearTimeout), object-URL revoke in `ComplaintForm` |
+| `useContext` | `ToastContext.js` |
+| `useMemo` / `useCallback` | `DashboardView.js`, `ToastContext.js`, `useRefreshUser` |
+| Custom hooks | `useGeolocation`, `useDebounce`, `useComplaints`, `useCurrentUser` |
+| Controlled vs uncontrolled | `ComplaintForm` text fields controlled; file input & `AuthForm` uncontrolled |
+| Zod schema validation (client + server) | `features/*/schemas.js` |
+| Fetch API, loading/error/empty states | `useComplaints.js`, `States.js` |
+| Server state with React Query: caching, background refetch, optimistic updates | `features/dashboard/hooks/useComplaints.js` |
+| Routing: dynamic routes, query params, nested/layout routes, protected routes | `complaints/[id]`, `?status=`, `dashboard/layout.js`, `proxy.js` |
+| Code splitting / lazy loading | `next/dynamic` for `StatsBars` |
+| Global state: Context vs Zustand vs server state | Toasts → Context; complaint draft → Zustand (`persist`); complaints → React Query |
+| Env variables | `.env.example` (`NEXT_PUBLIC_*` vs server-only `SESSION_SECRET`) |
+
+> Redux Toolkit is not used, to keep the app small. Zustand does the same job here (a slice of global state with actions). Switching to RTK would mean replacing `draftStore.js` with a `createSlice`.
+
+### Next.js
+
+| Topic | Where |
+|---|---|
+| App Router, file-based/dynamic/nested routes, layouts, route groups | `src/app/**` |
+| Error & Loading UI | `error.js`, `loading.js`, `not-found.js` |
+| SSG | `/login`, `/register` (static) |
+| ISR | `/` → `export const revalidate = 60` + `revalidatePath("/")` on changes |
+| SSR | `/complaints`, `/complaints/[id]`, `/dashboard/flagged` |
+| CSR | `/dashboard` table (React Query) |
+| Server vs Client Components | `"use client"` only where interactivity is needed |
+| Route Handlers, REST, HTTP methods, dynamic handlers | `src/app/api/**` (GET/POST/PATCH, 400/401/403/404) |
+| Server Actions, form handling, file upload, mutations | `features/*/actions.js` with `useActionState` |
+| Optimistic UI | `useUpdateStatus` (`onMutate` / rollback `onError`) |
+| Auth, sessions, protected routes, RBAC | `lib/auth.js` (DAL), `lib/jwt.js` (httpOnly JWT cookie), `proxy.js` |
+| ORM, CRUD, DB connectivity | Prisma: `prisma/schema.prisma`, `lib/db.js`, `queries.js` |
+| Image optimization | `next/image` everywhere (including uploaded photos) |
+| Metadata API & SEO | root `metadata` with title template, `generateMetadata`, `robots.js`, `sitemap.js` |
+| Proxy | `src/proxy.js` |
+| Error logging | `instrumentation.js` (`onRequestError`) |
+| Security | bcrypt hashing, httpOnly cookies, server-side re-authorization, path-traversal guard, MIME sniffing via sharp, security headers |
+| Testing overview | `npm test` (Node's built-in test runner) |
+
+Not included, to keep things minimal: parallel/intercepting routes, the Edge runtime and i18n.
+
+---
+
+## Deployment notes
+
+- `npm run build && npm start` runs a production server.
+- SQLite plus local `uploads/` suits a single server (a VPS, Render or Railway with a persistent disk). On serverless hosts such as Vercel, change the Prisma `provider` to `postgresql` and store uploads in object storage (S3, Cloudinary, etc.).
+- Set a long random `SESSION_SECRET` and set `NEXT_PUBLIC_SITE_URL` to your domain.
