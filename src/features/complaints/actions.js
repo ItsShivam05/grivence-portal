@@ -40,14 +40,14 @@ export async function createComplaint(_prev, formData) {
   let complaint;
   try {
     const analysis = await analyzeComplaint({ buffer, ...fields });
-    const imagePath = await saveUpload(buffer, image.type);
+    const imageUrl = await saveUpload(buffer, image.type);
 
     complaint = await db.complaint.create({
       data: {
         ...fields,
         address: fields.address || null,
         ...analysis,
-        imagePath,
+        imageUrl,
         userId: user.id,
         updates: { create: { status: "SUBMITTED", note: "Complaint registered", userId: user.id } },
       },

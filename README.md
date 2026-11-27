@@ -8,7 +8,7 @@ A government grievance portal. Citizens file complaints with a **photo and a loc
 4. **Detects possible fakes.** It checks image metadata for editing software, runs Error Level Analysis (ELA) to find spliced regions, and spots the same photo reused for a different location.
 5. Officers see only **their own department's** complaints. They review flagged items and update the status. Citizens track progress on a timeline.
 
-Tech stack: **Next.js 16 (App Router) · React 19 · Tailwind CSS v4 · Prisma + SQLite · Zod · TanStack React Query · Zustand · jose (JWT) · sharp**
+Tech stack: **Next.js 16 (App Router) · React 19 · Tailwind CSS v4 · Prisma + PostgreSQL · Vercel Blob · Zod · TanStack React Query · Zustand · jose (JWT) · sharp**
 
 ---
 
@@ -18,11 +18,13 @@ Tech stack: **Next.js 16 (App Router) · React 19 · Tailwind CSS v4 · Prisma +
 cd grievance-portal
 npm install          # also runs `prisma generate`
 cp .env.example .env # Windows: copy .env.example .env
-npm run db:setup     # creates SQLite DB + seeds demo users
+npm run db:setup     # creates the schema + seeds demo users
 npm run dev          # http://localhost:3000
 ```
 
-Other scripts: `npm run build` / `npm start` (production), `npm run lint`, `npm test`.
+Set `DATABASE_URL` and `DIRECT_URL` in `.env` to your PostgreSQL database before running database commands. For local photo uploads, set `BLOB_READ_WRITE_TOKEN` from your Vercel Blob store.
+
+Other scripts: `npm run build` / `npm start` (production), `npm run lint`, `npm test`, `npm run db:migrate` (apply committed production migrations).
 
 ### Demo accounts (password: `password123`)
 
@@ -74,7 +76,6 @@ src/
 │  ├─ api/                      # Route Handlers (REST)
 │  │  ├─ complaints/route.js    # GET (filters)
 │  │  ├─ complaints/[id]/route.js # GET, PATCH
-│  │  ├─ uploads/[file]/route.js  # serves images
 │  │  ├─ me/ · auth/logout/
 │  ├─ layout.js · page.js (ISR) · error.js · not-found.js · robots.js · sitemap.js
 ├─ features/
@@ -153,6 +154,8 @@ Not included, to keep things minimal: parallel/intercepting routes, the Edge run
 
 ## Deployment notes
 
-- `npm run build && npm start` runs a production server.
-- SQLite plus local `uploads/` suits a single server (a VPS, Render or Railway with a persistent disk). On serverless hosts such as Vercel, change the Prisma `provider` to `postgresql` and store uploads in object storage (S3, Cloudinary, etc.).
-- Set a long random `SESSION_SECRET` and set `NEXT_PUBLIC_SITE_URL` to your domain.
+- Vercel uses Neon/PostgreSQL for the database and Vercel Blob for complaint photos; set `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`, and connect a Blob store to the Vercel project.
+- Run `npm run db:migrate` against the production database before serving the app. Do not use `db:push` for production schema changes.
+- Photo uploads are limited to 4 MB to fit Vercel's Server Action request limit. Blob photos use public URLs, as the existing upload route did; do not use this setup for sensitive/private evidence without adding access-controlled photo delivery.
+- Do not run `npm run db:seed` on a public production deployment: it creates demo accounts with the shared password `password123`.
+- The original SQLite database and local `uploads/` files are not automatically migrated to Neon or Blob.

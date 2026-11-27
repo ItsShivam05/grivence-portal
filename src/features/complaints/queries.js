@@ -9,7 +9,7 @@ export function toDTO(c) {
     id: c.id,
     title: c.title,
     description: c.description,
-    imageUrl: `/api/uploads/${c.imagePath}`,
+    imageUrl: c.imageUrl,
     latitude: c.latitude,
     longitude: c.longitude,
     address: c.address,

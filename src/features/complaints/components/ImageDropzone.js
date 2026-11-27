@@ -23,7 +23,7 @@ export default function ImageDropzone({ file, onChange, error }) {
   function pick(selected) {
     if (!selected) return;
     if (!ACCEPTED_IMAGE_TYPES.includes(selected.type)) return setLocalError("Only JPEG, PNG or WebP images are allowed");
-    if (selected.size > MAX_IMAGE_BYTES) return setLocalError(`Image is ${formatSize(selected.size)} – the limit is 5 MB`);
+    if (selected.size > MAX_IMAGE_BYTES) return setLocalError(`Image is ${formatSize(selected.size)} – the limit is 4 MB`);
     setLocalError(null);
     onChange(selected);
   }
@@ -75,7 +75,7 @@ export default function ImageDropzone({ file, onChange, error }) {
         </label>
       )}
 
-      <p id="image-help" className="mt-1 text-xs text-slate-500">JPEG, PNG or WebP up to 5 MB. Original camera photos are verified faster.</p>
+      <p id="image-help" className="mt-1 text-xs text-slate-500">JPEG, PNG or WebP up to 4 MB. Original camera photos are verified faster.</p>
       {message && <p role="alert" className="mt-1 animate-fade-in text-xs text-red-600">{message}</p>}
     </div>
   );

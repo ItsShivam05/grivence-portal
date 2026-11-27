@@ -22,7 +22,7 @@ export const complaintSchema = z.object({
   image: z
     .instanceof(File, { message: "Please attach a photo of the issue" })
     .refine((f) => f.size > 0, "Please attach a photo of the issue")
-    .refine((f) => f.size <= MAX_IMAGE_BYTES, "Image must be 5 MB or smaller")
+    .refine((f) => f.size <= MAX_IMAGE_BYTES, "Image must be 4 MB or smaller")
     .refine((f) => ACCEPTED_IMAGE_TYPES.includes(f.type), "Only JPEG, PNG or WebP images are allowed"),
 });
 

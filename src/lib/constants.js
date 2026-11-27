@@ -58,5 +58,5 @@ export const DEPARTMENTS = Object.freeze(
   [...new Set(Object.values(CATEGORIES).map((c) => c.department))]
 );
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // Keep Server Action uploads below Vercel's request limit.
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];

@@ -5,7 +5,17 @@ const nextConfig = {
   // sharp and Prisma are native server-only packages; don't bundle them.
   serverExternalPackages: ["sharp", "@prisma/client"],
   experimental: {
-    serverActions: { bodySizeLimit: "6mb" }, // allow image uploads via Server Actions
+    serverActions: { bodySizeLimit: "4.25mb" },
+  },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
+        pathname: "/**",
+        search: "",
+      },
+    ],
   },
   turbopack: {
     rules: {
