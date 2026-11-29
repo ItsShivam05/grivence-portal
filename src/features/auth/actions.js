@@ -39,9 +39,15 @@ export async function registerAction(_prev, formData) {
   }
 
   // Public sign-up always creates CITIZEN accounts (officers are provisioned by admin/seed).
-  const user = await db.user.create({
-    data: { name, email, password: await bcrypt.hash(password, 10), role: ROLES.CITIZEN },
-  });
+  let user;
+  try {
+    user = await db.user.create({
+      data: { name, email, password: await bcrypt.hash(password, 10), role: ROLES.CITIZEN },
+    });
+  } catch (error) {
+    if (error.code !== "P2002") throw error; // P2002: unique constraint (registered a moment ago)
+    return { ok: false, errors: { email: ["An account with this email already exists"] } };
+  }
 
   await createSession(user);
   return { ok: true, redirectTo: "/complaints" };

@@ -4,6 +4,8 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const db = new PrismaClient();
+// Set SEED_PASSWORD when seeding a public deployment.
+const SEED_PASSWORD = process.env.SEED_PASSWORD || "password123";
 
 const DEPARTMENTS = [
   ["pwd", "Public Works Department"],
@@ -15,7 +17,7 @@ const DEPARTMENTS = [
 ];
 
 async function upsertUser({ email, ...data }) {
-  const password = await bcrypt.hash("password123", 10);
+  const password = await bcrypt.hash(SEED_PASSWORD, 10);
   return db.user.upsert({ where: { email }, update: {}, create: { email, password, ...data } });
 }
 
@@ -25,7 +27,7 @@ async function main() {
     await upsertUser({ email: `${slug}@gov.in`, name: `${department} Officer`, role: "OFFICER", department });
   }
   await upsertUser({ email: "citizen@example.com", name: "Demo Citizen", role: "CITIZEN" });
-  console.log("Seeded users (password for all: password123)");
+  console.log(`Seeded users (password: ${process.env.SEED_PASSWORD ? "value of SEED_PASSWORD" : SEED_PASSWORD})`);
 }
 
 main()

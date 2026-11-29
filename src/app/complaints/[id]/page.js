@@ -9,7 +9,7 @@ import ClearDraft from "@/features/complaints/components/ClearDraft";
 import StatusUpdater from "@/features/dashboard/components/StatusUpdater";
 import Card from "@/components/ui/Card";
 import { StatusBadge, PriorityBadge, FlagBadges } from "@/components/ui/Badge";
-import { CATEGORIES } from "@/lib/constants";
+import { CATEGORIES, TIME_ZONE } from "@/lib/constants";
 
 // Dynamic route metadata (titles per complaint)
 export async function generateMetadata({ params }) {
@@ -29,6 +29,9 @@ export default async function ComplaintDetailPage({ params, searchParams }) {
 
   const complaint = toDTO(record);
   const staff = isStaff(user);
+  // Only link to the original complaint if this user is allowed to open it.
+  const linked = complaint.duplicateOfId ? await getComplaint(complaint.duplicateOfId) : null;
+  const showLinked = Boolean(linked && canViewComplaint(user, linked));
 
   return (
     <article className="grid gap-6 lg:grid-cols-3">
@@ -67,7 +70,7 @@ export default async function ComplaintDetailPage({ params, searchParams }) {
                 {complaint.address && <span className="block text-slate-600">{complaint.address}</span>}
               </dd>
             </div>
-            <div><dt className="text-slate-500">Filed on</dt><dd>{new Date(complaint.createdAt).toLocaleString("en-IN")}</dd></div>
+            <div><dt className="text-slate-500">Filed on</dt><dd>{new Date(complaint.createdAt).toLocaleString("en-IN", { timeZone: TIME_ZONE })}</dd></div>
           </dl>
         </Card>
       </div>
@@ -79,7 +82,7 @@ export default async function ComplaintDetailPage({ params, searchParams }) {
             <StatusUpdater id={complaint.id} currentStatus={complaint.status} />
           </Card>
         )}
-        <AnalysisReport complaint={complaint} />
+        <AnalysisReport complaint={complaint} showLinked={showLinked} />
         <Card>
           <h2 className="mb-4 font-semibold">Status history</h2>
           <StatusTimeline updates={record.updates} />

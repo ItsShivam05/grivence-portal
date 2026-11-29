@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useDraftStore } from "@/features/complaints/store/draftStore";
 import { useCurrentUser, useRefreshUser } from "@/features/auth/useCurrentUser";
 import { useToast } from "@/context/ToastContext";
 
@@ -24,11 +26,15 @@ export default function Navbar() {
   const { data: user, isLoading } = useCurrentUser();
   const refreshUser = useRefreshUser();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { notify } = useToast();
   const [menuOpen, setMenuOpen] = useState(false); // mobile menu toggle
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    // Don't leak this user's cached data or draft to the next person on this browser.
+    queryClient.removeQueries({ queryKey: ["complaints"] });
+    useDraftStore.getState().reset();
     await refreshUser();
     notify("Signed out", "info");
     router.push("/");

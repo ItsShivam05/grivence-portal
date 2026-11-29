@@ -16,7 +16,7 @@ function ScoreBar({ score }) {
   );
 }
 
-export default function AnalysisReport({ complaint }) {
+export default function AnalysisReport({ complaint, showLinked = false }) {
   return (
     <Card as="section" aria-labelledby="analysis-heading">
       <h2 id="analysis-heading" className="mb-3 font-semibold text-slate-900">🤖 Automated analysis</h2>
@@ -26,7 +26,7 @@ export default function AnalysisReport({ complaint }) {
           <li key={i}>{note}</li>
         ))}
       </ul>
-      {complaint.duplicateOfId && (
+      {showLinked && (
         <p className="mt-3 text-sm">
           Linked complaint:{" "}
           <Link className="text-blue-700 underline" href={`/complaints/${complaint.duplicateOfId}`}>

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { ROLES } from "@/lib/constants";
+import { ACCEPTED_IMAGE_TYPES, ROLES } from "@/lib/constants";
 import { saveUpload } from "@/lib/storage";
 import { analyzeComplaint } from "@/lib/analysis";
 import { complaintSchema } from "./schemas";
@@ -30,17 +30,21 @@ export async function createComplaint(_prev, formData) {
   const { image, ...fields } = parsed.data;
   const buffer = Buffer.from(await image.arrayBuffer());
 
-  // Make sure the bytes really are an image (the MIME type can be spoofed).
+  // Make sure the bytes really are an accepted image (the MIME type can be spoofed).
+  let mimeType;
   try {
-    await sharp(buffer).metadata();
+    mimeType = `image/${(await sharp(buffer).metadata()).format}`;
   } catch {
-    return { ok: false, errors: { image: ["The uploaded file is not a valid image"] } };
+    mimeType = null;
+  }
+  if (!ACCEPTED_IMAGE_TYPES.includes(mimeType)) {
+    return { ok: false, errors: { image: ["The uploaded file is not a valid JPEG, PNG or WebP image"] } };
   }
 
   let complaint;
   try {
     const analysis = await analyzeComplaint({ buffer, ...fields });
-    const imageUrl = await saveUpload(buffer, image.type);
+    const imageUrl = await saveUpload(buffer, mimeType);
 
     complaint = await db.complaint.create({
       data: {

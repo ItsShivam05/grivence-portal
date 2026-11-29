@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/components/ui/Badge";
+import { TIME_ZONE } from "@/lib/constants";
 
 export default function StatusTimeline({ updates }) {
   return (
@@ -9,7 +10,7 @@ export default function StatusTimeline({ updates }) {
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={u.status} />
             <time className="text-xs text-slate-500" dateTime={u.createdAt.toISOString()}>
-              {u.createdAt.toLocaleString("en-IN")}
+              {u.createdAt.toLocaleString("en-IN", { timeZone: TIME_ZONE })}
             </time>
           </div>
           {u.note && <p className="mt-1 text-sm text-slate-700">{u.note}</p>}

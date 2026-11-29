@@ -58,5 +58,8 @@ export const DEPARTMENTS = Object.freeze(
   [...new Set(Object.values(CATEGORIES).map((c) => c.department))]
 );
 
+// Servers run in UTC, so dates must be formatted in an explicit time zone.
+export const TIME_ZONE = "Asia/Kolkata";
+
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // Keep Server Action uploads below Vercel's request limit.
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];

@@ -157,5 +157,6 @@ Not included, to keep things minimal: parallel/intercepting routes, the Edge run
 - Vercel uses Neon/PostgreSQL for the database and Vercel Blob for complaint photos; set `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`, and connect a Blob store to the Vercel project.
 - Run `npm run db:migrate` against the production database before serving the app. Do not use `db:push` for production schema changes.
 - Photo uploads are limited to 4 MB to fit Vercel's Server Action request limit. Blob photos use public URLs, as the existing upload route did; do not use this setup for sensitive/private evidence without adding access-controlled photo delivery.
-- Do not run `npm run db:seed` on a public production deployment: it creates demo accounts with the shared password `password123`.
+- Officer and admin accounts are created by `npm run db:seed`. On a public deployment, set `SEED_PASSWORD` to a private password first; otherwise they get `password123`. Re-seeding does not change existing accounts.
+- On Vercel, the `vercel-build` script applies migrations before building. On Render, use the build command `npm ci && npm run db:migrate && npm run build` and the start command `npm start`.
 - The original SQLite database and local `uploads/` files are not automatically migrated to Neon or Blob.

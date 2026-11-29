@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { StatusBadge, PriorityBadge, FlagBadges } from "@/components/ui/Badge";
-import { CATEGORIES } from "@/lib/constants";
+import { CATEGORIES, TIME_ZONE } from "@/lib/constants";
 
 // Presentational component: receives everything via props.
 export default function ComplaintCard({ complaint, showFlags = false }) {
@@ -15,7 +15,7 @@ export default function ComplaintCard({ complaint, showFlags = false }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-medium text-slate-900 group-hover:text-blue-700">{title}</h3>
           <p className="mt-1 text-xs text-slate-500">
-            {CATEGORIES[category]?.label} · {department} · {new Date(createdAt).toLocaleDateString("en-IN")}
+            {CATEGORIES[category]?.label} · {department} · {new Date(createdAt).toLocaleDateString("en-IN", { timeZone: TIME_ZONE })}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <StatusBadge status={status} />

@@ -11,7 +11,7 @@ import StatusSelect from "./StatusSelect";
 import Card from "@/components/ui/Card";
 import { PriorityBadge, FlagBadges } from "@/components/ui/Badge";
 import { Spinner, EmptyState, ErrorState } from "@/components/ui/States";
-import { CATEGORIES, STATUS_LABELS } from "@/lib/constants";
+import { CATEGORIES, STATUS_LABELS, TIME_ZONE } from "@/lib/constants";
 
 // Code splitting: the chart code is loaded only when needed.
 const StatsBars = dynamic(() => import("./StatsBars"), { loading: () => <Spinner label="Loading chart…" /> });
@@ -70,8 +70,9 @@ export default function DashboardView() {
   );
 
   useEffect(() => {
+    if (debouncedSearch !== search) return; // stale value, e.g. right after "Clear filters"
     if (debouncedSearch !== (searchParams.get("q") ?? "")) setParam("q", debouncedSearch);
-  }, [debouncedSearch, searchParams, setParam]);
+  }, [debouncedSearch, search, searchParams, setParam]);
 
   // Two cached queries: everything (for the stat cards) and the filtered table.
   const all = useComplaints({});
@@ -190,7 +191,7 @@ export default function DashboardView() {
                 <tr key={c.id} className={`align-top transition-colors hover:bg-blue-50/40 ${c.isSuspicious ? "border-l-4 border-l-red-400" : ""}`}>
                   <td className="px-4 py-3">
                     <Link href={`/complaints/${c.id}`} className="font-medium text-blue-700 hover:underline">{c.title}</Link>
-                    <p className="text-xs text-slate-500">by {c.citizen?.name} · {new Date(c.createdAt).toLocaleDateString("en-IN")}</p>
+                    <p className="text-xs text-slate-500">by {c.citizen?.name} · {new Date(c.createdAt).toLocaleDateString("en-IN", { timeZone: TIME_ZONE })}</p>
                   </td>
                   <td className="px-4 py-3">
                     <p>{CATEGORIES[c.category]?.label}</p>

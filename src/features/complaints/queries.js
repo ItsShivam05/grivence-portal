@@ -39,7 +39,7 @@ export async function listComplaints(user, { status, flagged, q } = {}) {
   const where = { ...scopeFor(user) };
   if (status && STATUSES.includes(status)) where.status = status;
   if (flagged === "true") where.OR = [{ isDuplicate: true }, { isSuspicious: true }];
-  if (q) where.title = { contains: q };
+  if (q) where.title = { contains: q, mode: "insensitive" };
 
   const rows = await db.complaint.findMany({
     where,
